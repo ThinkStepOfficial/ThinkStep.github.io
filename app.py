@@ -2514,7 +2514,7 @@ _PHOTO_DATA_URL_RE = re.compile(r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+
 
 PHOTO_READER_PROMPT = """You read photos for ThinkStep, a homework helper for kids.
 Look at the photo and reply with JSON only, exactly this shape:
-{"appropriate": true, "homework": true, "notes": "...", "problems": [{"label": "...", "box": [x1, y1, x2, y2]}], "focus": 0}
+{"appropriate": true, "homework": true, "notes": "...", "problems": [{"label": "...", "box": [x1, y1, x2, y2], "status": "empty"}], "focus": 0}
 
 - "appropriate": false if the photo shows anything not OK for children
   (violence, nudity, weapons, drugs, hateful symbols). Otherwise true.
@@ -2536,10 +2536,15 @@ Look at the photo and reply with JSON only, exactly this shape:
   written work or answer blank. It must NOT include the title, directions
   for the whole page, or any part of another problem. Boxes of different
   problems must not overlap. Look carefully: measure where the first and
-  last line of each problem really are in the photo.
+  last line of each problem really are in the photo. Include the answer
+  space under the question (lines, a box to write in) in its box.
+  "status" says how far the student got on that problem: "done" if they
+  wrote a full answer, "partly" if they started but it's unfinished or
+  very short, "empty" if the answer space is blank.
 - "focus": the index (0 = first) in "problems" of the one the student is
-  asking about, based on their message below. If there is only one
-  problem, 0. If they didn't say which, -1.
+  asking about, based on their message below (like "number 4", "the
+  second one", "the Tisquantum question"). If there is only one problem, 0.
+  If they didn't say which (like "help me with this"), -1.
 If "homework" is false, use "problems": [] and "focus": -1."""
 
 
@@ -2627,15 +2632,39 @@ def _clean_photo_reading(raw, image_size=None):
         if not box:
             continue
         label = re.sub(r"\s+", " ", str(p.get("label") or "")).strip()[:40] or f"Problem {len(problems) + 1}"
-        problems.append({"label": label, "box": box})
+        status = str(p.get("status") or "").strip().lower()
+        status = status if status in ("done", "partly", "empty") else "unknown"
+        problems.append({"label": label, "box": box, "status": status})
     try:
         focus = int(raw.get("focus", -1))
     except (TypeError, ValueError):
         focus = -1
     if not (0 <= focus < len(problems)):
         focus = 0 if len(problems) == 1 else -1
+    # Smarter: if they just said "help me with this", start with the first
+    # problem they haven't finished, instead of asking "which one?".
+    focus_guessed = False
+    if focus < 0 and len(problems) > 1:
+        nxt = next((i for i, p in enumerate(problems) if p["status"] == "empty"), None)
+        if nxt is None:
+            nxt = next((i for i, p in enumerate(problems) if p["status"] == "partly"), None)
+        if nxt is not None:
+            focus, focus_guessed = nxt, True
+    # A box that covers almost the whole photo while there are several
+    # problems is a bad guess — leave it out rather than mislead.
+    if len(problems) > 1:
+        def area(b):
+            return (b[2] - b[0]) * (b[3] - b[1])
+        big = [i for i, p in enumerate(problems) if area(p["box"]) > 700_000]
+        if big and len(big) < len(problems):
+            keep = [i for i in range(len(problems)) if i not in big]
+            old = problems[focus] if focus >= 0 else None
+            problems = [problems[i] for i in keep]
+            focus = problems.index(old) if old in problems else -1
+            if focus < 0:
+                focus_guessed = False
     if not homework:
-        problems, focus = [], -1
+        problems, focus, focus_guessed = [], -1, False
     steps = []
     for st in (raw.get("steps") or [])[:STEP_CHECK_MAX] if isinstance(raw.get("steps"), list) else []:
         if not isinstance(st, dict):
@@ -2655,6 +2684,7 @@ def _clean_photo_reading(raw, image_size=None):
         steps, first_error, error_note = [], -1, ""
     return {"appropriate": appropriate, "homework": homework and appropriate,
             "notes": notes if appropriate else "", "problems": problems, "focus": focus,
+            "focus_guessed": focus_guessed,
             "steps": steps, "first_error": first_error, "error_note": error_note}
 
 
@@ -2745,11 +2775,25 @@ def photo_notes_block(reading, check_work=False):
                 + (reading["notes"] or "(the writing was hard to read)") + "\n" + check
                 + "\n=== END PHOTO NOTES ===\n")
     focus = reading["focus"]
-    asked = (f'They are asking about {reading["problems"][focus]["label"]}. The page shows a '
-             f'green box around it on their photo, so you can call it "the problem in the green box".'
-             if focus >= 0 else
-             "They didn't say which problem. If there is more than one, ask which one "
-             "they want to start with.")
+    probs = reading.get("problems") or []
+    words = {"done": "answered", "partly": "started, not finished", "empty": "not answered yet"}
+    progress = "\n".join(f"  - {p['label']}: {words.get(p.get('status'), 'not sure')}" for p in probs)
+    if focus >= 0 and reading.get("focus_guessed"):
+        asked = (f'They didn\'t say which problem, so ThinkStep picked the next one they haven\'t '
+                 f'finished: {probs[focus]["label"]}. The page shows a green box around it. Start '
+                 f'there: in a few words say you\'ll start with that one because it\'s next (mention '
+                 f'that they already did the earlier ones, if they did), and that they can tap another '
+                 f'box on the photo to switch. Then give your first hint or question about it.')
+    elif focus >= 0:
+        asked = (f'They are asking about {probs[focus]["label"]}. The page shows a '
+                 f'green box around it on their photo, so you can call it "the problem in the green box".')
+    else:
+        asked = ("They didn't say which problem and they've answered them all. Offer to check their "
+                 "answers, starting with the first one, or ask which one they want help with.")
+    if progress:
+        asked = ("How far they got on each problem:\n" + progress + "\n" + asked +
+                 "\nIf an answer they already wrote looks wrong or too short, you may gently say so "
+                 "AFTER helping with this one (one short sentence, no answers).")
     return ("\n=== PHOTO NOTES (the student just shared a photo of their homework; "
             "this is what it shows) ===\n" + (reading["notes"] or "(the writing was hard to read)")
             + "\n" + asked
