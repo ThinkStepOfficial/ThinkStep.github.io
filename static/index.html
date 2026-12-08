@@ -580,9 +580,9 @@
   #photoViewer .pv-box:hover { background: rgba(34,197,94,.22); border-style: solid; }
   #photoViewer .pv-box.focus { border: 3px solid #22c55e; box-shadow: 0 0 18px rgba(34,197,94,.8); background: transparent; }
   #photoViewer .pv-box span {
-    position: absolute; left: -2px; top: -24px;
+    position: absolute; left: 4px; top: 4px;   /* inside the box, so it never covers the page's own text */
     background: #16a34a; color: white; font-size: 12px; font-weight: 700;
-    padding: 2px 8px; border-radius: 6px 6px 6px 0; white-space: nowrap;
+    padding: 2px 8px; border-radius: 6px; white-space: nowrap; opacity: .92;
   }
   #photoViewer .pv-hint { color: #dfe8ff; font-size: 15px; margin-top: 14px; text-align: center; }
   #photoViewer .pv-close {
@@ -4087,7 +4087,7 @@ function drawHomeworkBox(wrap, msg, animate = true) {
   Object.assign(box.style, { left: pct(x1), top: pct(y1), width: pct(x2 - x1), height: pct(y2 - y1) });
   const tag = document.createElement('span');
   tag.className = 'hw-tag';
-  tag.textContent = (pick.all ? '' : '👉 ') + pick.label;
+  tag.textContent = (pick.all ? '' : '👉 ') + (msg.photo.guessed && !pick.all ? 'Next: ' : '') + pick.label;
   box.appendChild(tag);
   wrap.appendChild(box);
   // not enough room above the box (it's at the very top of the photo)?
@@ -4126,6 +4126,7 @@ function openPhotoViewer(msg, wrap) {
     b.title = 'Work on ' + p.label;
     b.addEventListener('click', () => {
       msg.photo.focus = i;          // the green box moves to this problem
+      msg.photo.guessed = false;    // the kid picked it themselves
       saveChats(chats);
       drawHomeworkBox(wrap, msg, true);
       closePhotoViewer();
