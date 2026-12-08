@@ -4912,6 +4912,7 @@ def chat():
                     "notes": reading["notes"],
                     "problems": reading["problems"],
                     "focus": reading["focus"],
+                    "guessed": bool(reading.get("focus_guessed")),
                     **({"check": True, "steps": reading["steps"], "firstError": reading["first_error"]}
                        if check_work else {}),
                 }) + PHOTO_MARK)
