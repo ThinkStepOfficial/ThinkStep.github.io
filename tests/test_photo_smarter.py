@@ -53,3 +53,10 @@ def test_tutor_note_explains_the_pick(app_module):
 
 def test_reader_is_asked_for_status(app_module):
     assert '"status"' in app_module.PHOTO_READER_PROMPT and "help me with this" in app_module.PHOTO_READER_PROMPT
+
+
+def test_page_is_told_when_thinkstep_picked_the_problem(client, app_module):
+    import inspect
+    assert '"guessed": bool(reading.get("focus_guessed"))' in inspect.getsource(app_module)
+    html = client.get("/app").get_data(as_text=True)
+    assert "'Next: '" in html and "msg.photo.guessed = false" in html
