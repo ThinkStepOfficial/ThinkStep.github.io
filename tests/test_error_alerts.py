@@ -226,5 +226,5 @@ def test_admin_page_has_errors_section():
 def test_chat_page_reports_errors():
     from pathlib import Path
     html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
-    assert "function reportError" in html and "/api/client-error" in html
+    assert "function sendErrorReport" in html and "/api/client-error" in html
     assert "unhandledrejection" in html
