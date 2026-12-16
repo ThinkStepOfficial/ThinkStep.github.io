@@ -17,6 +17,8 @@
       document.documentElement.dataset.theme = 'dark';
     }
     if (localStorage.getItem('thinkstep_font') === 'dyslexic') document.documentElement.dataset.font = 'dyslexic';
+    const ts = parseFloat(localStorage.getItem('thinkstep_text_scale'));
+    if (ts >= 0.8 && ts <= 1.6) document.documentElement.style.setProperty('--text-scale', ts);
   } catch (e) {}
 </script>
 <style>
@@ -299,7 +301,7 @@
     padding: 12px 16px;
     border-radius: var(--radius);
     line-height: 1.6;
-    font-size: 18px;
+    font-size: calc(18px * var(--text-scale, 1));
     white-space: pre-wrap;
     overflow-wrap: anywhere;   /* long links/numbers wrap instead of spilling out */
     box-shadow: var(--shadow-sm);
@@ -383,8 +385,18 @@
   #form {
     display: flex;
     gap: 8px;
+    align-items: flex-end;   /* buttons stay at the bottom while the box grows */
   }
-  input#prompt {
+  #prompt {
+    resize: none;
+    font-family: inherit;
+    line-height: 1.4;
+    max-height: 150px;       /* about 5 lines, then it scrolls */
+    overflow-y: auto;
+    display: block;
+    color: var(--text);
+  }
+  #prompt {
     flex: 1;
     min-width: 0;
     padding: 13px 16px;
@@ -395,7 +407,7 @@
     background: var(--bg);
     transition: border-color .15s var(--ease), background .15s var(--ease), box-shadow .15s var(--ease);
   }
-  input#prompt:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px var(--primary-light); }
+  #prompt:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px var(--primary-light); }
   button {
     padding: 0 22px;
     border: none;
@@ -641,6 +653,11 @@
   .feedback-card { background: linear-gradient(160deg, var(--primary-light), var(--card)); }
   /* Quick feedback ask that pops into the chat now and then */
   #uiDialog #uiText { white-space: pre-line; text-align: left; }
+  .size-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .size-row .a-small { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .size-row .a-big { font-size: 20px; font-weight: 700; color: var(--muted); }
+  #textSize { flex: 1; accent-color: var(--primary); min-height: 0; height: 28px; cursor: pointer; }
+  .size-preview { font-size: calc(16px * var(--text-scale, 1)); color: var(--text); margin-top: 6px; }
   .fb-ask { align-self: center; width: min(440px, 94%); margin: 6px auto 10px; background: var(--card);
             border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-md);
             padding: 14px 16px; text-align: center; position: relative; animation: msgIn .3s var(--ease); }
@@ -1058,7 +1075,7 @@
     #exportBtn, #feedbackLink { min-height: 34px; padding: 5px 11px; font-size: 13.5px; }
 
     main { padding: 14px; gap: 10px; -webkit-overflow-scrolling: touch; }
-    .msg { max-width: 90%; font-size: 17px; padding: 11px 14px; }
+    .msg { max-width: 90%; font-size: calc(17px * var(--text-scale, 1)); padding: 11px 14px; }
     .empty-state h2 { font-size: 21.5px; }
     .empty-state p { font-size: 15.5px; }
 
@@ -1068,7 +1085,7 @@
       bottom: 0;
     }
     #form { gap: 6px; }
-    input#prompt { font-size: 17px; padding: 12px 13px; min-height: 46px; min-width: 0; } /* 16px+ avoids iOS zoom */
+    #prompt { font-size: 17px; padding: 12px 13px; min-height: 46px; min-width: 0; } /* 16px+ avoids iOS zoom */
     button { padding: 0 16px; min-height: 46px; }
     #send { min-width: 58px; padding: 0 12px; }
     #micBtn, #photoBtn, #talkBtn { padding: 0; min-width: 40px; width: 40px; min-height: 44px; font-size: 17px; }
@@ -1082,8 +1099,13 @@
     #exportBtn, #feedbackLink { min-height: 30px; padding: 3px 10px; font-size: 12.5px; }
     footer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
     #form { gap: 5px; }
-    input#prompt { font-size: 16px; padding: 10px 11px; min-height: 44px; }
+    #prompt { font-size: 16px; padding: 10px 11px; min-height: 44px; }
     #send { min-width: 52px; min-height: 44px; padding: 0 10px; }
+    /* Phones: the typing box gets its own full-width row (so long questions
+       wrap and stay readable), with the buttons in a row underneath. */
+    #form { flex-wrap: wrap; row-gap: 6px; }
+    #prompt { flex: 1 1 100% !important; width: 100%; }
+    #send { margin-left: auto; }
     .msg.user { margin-right: 34px; }
     .msg-avatar { right: -34px; width: 28px; height: 28px; font-size: 16px; }
 
@@ -1122,7 +1144,7 @@
   :root[data-theme="dark"] :is(#feedbackLink, #exportBtn, .starter-chip, #micBtn, #talkBtn:not(.on), #photoBtn,
       .timer-controls button.secondary, textarea#notes, .difficulty-row button, .account-buttons button.secondary,
       .account-modal, .account-modal input, .account-modal select, .streak-stat, .nav-toggle, .icon-btn,
-      input#prompt:focus, .photo-wrap, #photoPreview .pp-remove, .quiz-chip.ghost, .voice-select) {
+      #prompt:focus, .photo-wrap, #photoPreview .pp-remove, .quiz-chip.ghost, .voice-select) {
     background: var(--card);
   }
   :root[data-theme="dark"] :is(button:hover, #newChatBtn:hover, .feedback-card-btn:hover) { background: #4a7cf0; }
@@ -1143,7 +1165,7 @@
   :root[data-theme="dark"] #seasonalBanner.backtoschool { background: #1a2846; color: #c7d7ff; border-color: #2b3c64; }
   :root[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #2f3d5c; }
   :root[data-theme="dark"] :is(#accountOverlay, #forgotPasswordOverlay, #ageOverlay, #emailOverlay) { background: rgba(3, 8, 20, 0.6); }
-  body, header, .sidebar-left, .sidebar-right, .tool-card, .msg, footer, input#prompt {
+  body, header, .sidebar-left, .sidebar-right, .tool-card, .msg, footer, #prompt {
     transition: background-color .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease);
   }
   .icon-btn {
@@ -1232,7 +1254,7 @@
   :root[data-font="dyslexic"] input, :root[data-font="dyslexic"] textarea, :root[data-font="dyslexic"] select {
     font-family: 'OpenDyslexic', 'Lexend Variable', sans-serif;
   }
-  :root[data-font="dyslexic"] .msg { line-height: 1.75; letter-spacing: .02em; word-spacing: .14em; font-size: 17px; }
+  :root[data-font="dyslexic"] .msg { line-height: 1.75; letter-spacing: .02em; word-spacing: .14em; font-size: calc(17px * var(--text-scale, 1)); }
 
   /* ===== CHECK MY WORK ===== */
   .pp-modes { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
@@ -1423,7 +1445,7 @@
       <div id="talkBanner" role="status"><span class="dot"></span><span id="talkText">Talk mode: I'm listening…</span>
         <button type="button" id="talkStop" class="secondary">Stop</button></div>
       <form id="form">
-        <input id="prompt" type="text" placeholder="What are you working on?" autocomplete="off" maxlength="4000" enterkeyhint="send" />
+        <textarea id="prompt" rows="1" placeholder="What are you working on?" autocomplete="off" maxlength="4000" enterkeyhint="send" aria-label="Your question"></textarea>
         <input id="photoInput" type="file" accept="image/*" hidden />
         <button type="button" id="photoBtn" title="Add a photo of your homework">📷</button>
         <button type="button" id="micBtn" title="Speak your question">🎤</button>
@@ -1481,6 +1503,14 @@
         <option value="dyslexic">Easy-read font (dyslexia-friendly)</option>
       </select>
       <div class="voice-note">The easy-read font has heavier bottoms on letters, so b, d, p and q are easier to tell apart.</div>
+      <label for="textSize" class="voice-note" style="display:block;margin-top:12px;font-weight:700;color:var(--text);">Text size</label>
+      <div class="size-row">
+        <span class="a-small" aria-hidden="true">A</span>
+        <input type="range" id="textSize" min="0.8" max="1.5" step="0.05" value="1" aria-label="Text size">
+        <span class="a-big" aria-hidden="true">A</span>
+      </div>
+      <div class="size-preview" id="textSizePreview">This is how big your chat text will be.</div>
+      <button type="button" class="small-btn" id="textSizeReset" style="margin-top:6px;">Reset size</button>
     </div>
 
 
@@ -1663,6 +1693,29 @@
 const chat = document.getElementById('chat');
 const form = document.getElementById('form');
 const promptEl = document.getElementById('prompt');
+// The typing box wraps onto new lines and grows (up to ~5 lines) as you
+// type, instead of hiding the start of a long question. Enter sends;
+// Shift+Enter adds a new line.
+function fitPrompt() {
+  promptEl.style.height = 'auto';
+  promptEl.style.height = Math.min(promptEl.scrollHeight + 2, 150) + 'px';
+}
+{
+  const desc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  Object.defineProperty(promptEl, 'value', {
+    configurable: true,
+    get() { return desc.get.call(this); },
+    set(v) { desc.set.call(this, v); fitPrompt(); },   // also when the mic or a button fills it
+  });
+}
+promptEl.addEventListener('input', fitPrompt);
+promptEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    document.getElementById('form').requestSubmit();
+  }
+});
+window.addEventListener('resize', fitPrompt);
 const sendBtn = document.getElementById('send');
 // There's one tutor model now (the smartest one), so no picker. The server
 // decides the model anyway; this is only sent for clarity.
@@ -1675,7 +1728,7 @@ const CHAT_MODEL = 'openai/gpt-oss-120b';
    Fire-and-forget: it can never throw or bother the student.
    ===================================================================== */
 const reportedErrors = new Set();
-function reportError(kind, detail) {
+function sendErrorReport(kind, detail) {
   try {
     const msg = String(detail || '').slice(0, 200);
     const key = kind + '|' + msg;
@@ -1692,11 +1745,11 @@ function reportError(kind, detail) {
 }
 window.addEventListener('error', (e) => {
   const where = e.filename ? ` (${String(e.filename).split('/').pop()}:${e.lineno || 0})` : '';
-  reportError('js', String(e.message || 'Unknown error').slice(0, 150) + where);
+  sendErrorReport('js', String(e.message || 'Unknown error').slice(0, 150) + where);
 });
 window.addEventListener('unhandledrejection', (e) => {
   const r = e.reason;
-  reportError('js', 'Unhandled: ' + String((r && r.message) || r || 'unknown').slice(0, 150));
+  sendErrorReport('js', 'Unhandled: ' + String((r && r.message) || r || 'unknown').slice(0, 150));
 });
 
 /* =====================================================================
@@ -1996,10 +2049,18 @@ let kokoroTTS = null, kokoroLoading = null, kokoroFailed = false;
 
 // Phones only let a page play sound after a tap, so the first tap anywhere
 // quietly "unlocks" the speaker for answers that read themselves later.
+// play() gives back a promise in new browsers but nothing in some older
+// ones — this works either way and never throws.
+function safePlay(el, onFail) {
+  try {
+    const p = el.play();
+    if (p && typeof p.catch === 'function') p.catch(() => { if (onFail) onFail(); });
+  } catch { if (onFail) onFail(); }
+}
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function unlockAudio() {
   speechAudio.src = SILENT_WAV;
-  speechAudio.play().catch(() => {});
+  safePlay(speechAudio);
   window.removeEventListener('pointerdown', unlockAudio, true);
   window.removeEventListener('keydown', unlockAudio, true);
 }
@@ -2066,7 +2127,7 @@ function playBlob(blob, token) {
     speechAudio.onended = done;
     speechAudio.onerror = done;
     speechAudio.src = url;
-    speechAudio.play().catch(done);
+    safePlay(speechAudio, done);
   });
 }
 
@@ -2213,26 +2274,24 @@ document.getElementById('emailLater').addEventListener('click', closeEmailModal)
 emailOverlay.addEventListener('click', (e) => { if (e.target === emailOverlay) closeEmailModal(); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && emailOverlay.classList.contains('open')) closeEmailModal(); });
 // every 5 questions, an account without an email is reminded once
-/* ---------- Asking for feedback now and then ----------
-   After a few answered questions a small card pops into the chat asking how
-   ThinkStep is going (1–5 stars + an optional comment). It's sent to the
-   same place as the Feedback page. It never interrupts: it's skipped in talk
-   mode or when another box is open, it waits at least 3 days between asks,
-   and after someone sends feedback it leaves them alone for a month. */
-const FB_FIRST_AT = 4;          // first ask after the 4th answer (guests get 5)
-const FB_EVERY = 20;            // then about every 20 answers
-const FB_GAP_MS = 3 * 864e5;    // at least 3 days between asks
-const FB_AFTER_SENT_MS = 30 * 864e5;
+/* ---------- Asking for feedback after a set number of questions ----------
+   A small card pops into the chat asking how ThinkStep is going (1–5 stars
+   + an optional comment), the same feedback as the Feedback page.
+   It's based only on how many questions have been answered:
+   after the 5th, then every 10 more. After someone sends feedback, it waits
+   30 questions before asking again. Never in talk mode or over another box. */
+const FB_FIRST_AT = 5;          // first ask after the 5th answered question
+const FB_EVERY = 10;            // then every 10 questions
+const FB_AFTER_SENT = 30;       // after feedback is sent, wait 30 questions
 function maybeAskForFeedback() {
   const n = parseInt(pGet('fbAnswers') || '0', 10) + 1;
   pSet('fbAnswers', String(n));
   const nextAt = parseInt(pGet('fbNextAt') || String(FB_FIRST_AT), 10);
   if (n < nextAt || talkModeOn || document.querySelector('.fb-ask')) return;
-  if (document.querySelector('.open#emailOverlay, #uiDialog.open')) return; // another box is up
-  const now = Date.now();
-  if (now - parseInt(pGet('fbLastAsked') || '0', 10) < FB_GAP_MS) return;
-  if (now - parseInt(pGet('fbSentAt') || '0', 10) < FB_AFTER_SENT_MS) return;
-  pSet('fbLastAsked', String(now));
+  if (document.querySelector('.open#emailOverlay, #uiDialog.open')) {   // another box is up: ask next time
+    pSet('fbNextAt', String(n + 1));
+    return;
+  }
   pSet('fbNextAt', String(n + FB_EVERY));
   showFeedbackAsk();
 }
@@ -2275,7 +2334,7 @@ function showFeedbackAsk() {
                                review: text || '(Quick rating from the chat — no comment)' }) });
       const r = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(r.error || 'Something went wrong — try again later.');
-      pSet('fbSentAt', String(Date.now()));
+      pSet('fbNextAt', String(parseInt(pGet('fbAnswers') || '0', 10) + FB_AFTER_SENT));
       card.innerHTML = '<h4 style="margin:4px 0;">Thank you! 💙</h4><div class="fb-msg">Your feedback helps make ThinkStep better.</div>';
       setTimeout(() => card.remove(), 4000);
     } catch (err) {
@@ -2483,6 +2542,20 @@ fontSelect.addEventListener('change', () => {
   lsSet('thinkstep_font', fontSelect.value);
 });
 
+/* Text size slider: makes the chat messages bigger or smaller (80%–150%).
+   Remembered on this device. */
+const textSize = document.getElementById('textSize');
+function applyTextScale(v) {
+  const n = Math.min(1.5, Math.max(0.8, parseFloat(v) || 1));
+  document.documentElement.style.setProperty('--text-scale', n);
+  textSize.value = n;
+  textSize.setAttribute('aria-valuetext', Math.round(n * 100) + '%');
+  return n;
+}
+applyTextScale(lsGet('thinkstep_text_scale', '1'));
+textSize.addEventListener('input', () => lsSet('thinkstep_text_scale', String(applyTextScale(textSize.value))));
+document.getElementById('textSizeReset').addEventListener('click', () => lsSet('thinkstep_text_scale', String(applyTextScale(1))));
+
 /* =====================================================================
    Talk mode: listen → ask → read the answer out loud → listen again.
    ===================================================================== */
@@ -2676,7 +2749,6 @@ for (let g = 1; g <= 12; g++) {
 // alone), but doing it here means the form doesn't even offer the option
 // that would just get rejected anyway.
 const GRADES_ALWAYS_UNDER_13 = ['1', '2', '3', '4', '5', '6'];
-const is13Label = accIs13.closest('label');
 const is13Hint = document.createElement('div');
 is13Hint.className = 'field-hint';
 is13Hint.style.display = 'none';
@@ -3397,10 +3469,20 @@ function mathHtml(text) {
 }
 
 // Shows a tutor reply: tidied up, then with real fractions and roots.
+// Cuts off anything where the AI started repeating its private
+// instructions ("=== STUDENT INFO ===", "- Name: ..."), so old broken
+// replies look normal and never get sent back to it as memory.
+const LEAK_RE = /(\n\s*-\s*(Name|Grade):\s|={2,}\s*(END\s+)?(STUDENT\s+INFO|WEB\s+NOTES|PHOTO\s+NOTES)|TODAY'S DATE:)[\s\S]*$/i;
+function cleanAiText(text) {
+  const t = String(text || '');
+  const m = t.match(LEAK_RE);
+  if (!m) return t;
+  return t.slice(0, m.index).replace(/\s*\(I ran out of room[^)]*\)\s*$/, '').trimEnd();
+}
 function showAiText(el, text) {
   // the AI sometimes uses extra-thin space characters ("3 and 6" would
   // look like "3and6") — turn them into normal spaces
-  const t = (text || '').replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g, ' ').replace(/\u200B/g, '');
+  const t = cleanAiText(text).replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g, ' ').replace(/\u200B/g, '');
   el.innerHTML = mathHtml(tidyMath(t));
 }
 
@@ -3572,10 +3654,9 @@ document.getElementById('exportBtn').addEventListener('click', () => {
    turn it back on. */
 const micBtn = document.getElementById('micBtn');
 // Shorter hint where the typing box is narrow, so it never gets cut off.
-if (window.matchMedia && matchMedia('(max-width: 380px)').matches) promptEl.placeholder = 'Ask here…';
-else if (window.matchMedia && matchMedia('(max-width: 1000px)').matches) promptEl.placeholder = 'Ask a question…';
+if (window.matchMedia && matchMedia('(max-width: 1000px)').matches) promptEl.placeholder = 'Ask a question…';
 const originalPlaceholder = promptEl.placeholder;
-const isSecureContext = window.isSecureContext ||
+const secureOK = window.isSecureContext ||
   location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 
@@ -3592,7 +3673,7 @@ const VoiceRec = (() => {
     try { return (await navigator.permissions.query({ name: 'microphone' })).state; } catch { return 'unknown'; }
   }
   async function getMic() {
-    if (!canRecord || !isSecureContext) throw Object.assign(new Error('unsupported'), { code: 'unsupported' });
+    if (!canRecord || !secureOK) throw Object.assign(new Error('unsupported'), { code: 'unsupported' });
     if (stream && stream.getAudioTracks().some(t => t.readyState === 'live')) return stream;
     try {
       // This is what makes the browser show its "Allow microphone?" pop-up.
@@ -3709,7 +3790,7 @@ function handleMicError(e) {
   } else if (code === 'busy') {
     uiAlert('Microphone is busy', 'Another app (like a video call) might be using your microphone. Close it and try again.', '🎤');
   } else if (code === 'unsupported') {
-    uiAlert('Voice not available here', isSecureContext
+    uiAlert('Voice not available here', secureOK
       ? "This browser can't use the microphone. Try Chrome, Edge, Safari or Firefox."
       : 'The microphone only works when ThinkStep is opened with https://.', '🎤');
   } else {
@@ -4196,7 +4277,7 @@ async function sendMessage(text, opts = {}) {
         model: CHAT_MODEL,
         // photos themselves aren't re-sent each time — only what was written on them
         messages: active.messages.map(m => ({
-          role: m.role, content: m.content,
+          role: m.role, content: m.role === 'assistant' ? cleanAiText(m.content) : m.content,
           ...(m.photo && m.photo.notes ? { photoNotes: m.photo.notes } : {}),
         })),
         ...(photo ? { image: photo.big, imageSize: [photo.bw, photo.bh] } : {}),
@@ -4217,7 +4298,7 @@ async function sendMessage(text, opts = {}) {
       clearTimeout(slowNoteTimer);
       // 500 = the server already counted it; 429 = a speed limit, not an error.
       if (res.status !== 500 && res.status !== 429) {
-        reportError('chat', `Chat request failed (status ${res.status}, ${contentType.split(';')[0] || 'no type'})`);
+        sendErrorReport('chat', `Chat request failed (status ${res.status}, ${contentType.split(';')[0] || 'no type'})`);
       }
       aiDiv.textContent = res.status === 524
         ? "The connection timed out before ThinkStep could answer. Please try again in a bit."
@@ -4278,7 +4359,7 @@ async function sendMessage(text, opts = {}) {
     if (!full) {
       aiDiv.textContent = "Hmm, no response came through — try asking again.";
     } else if (answer) {
-      active.messages.push({ role: 'assistant', content: answer });
+      active.messages.push({ role: 'assistant', content: cleanAiText(answer) });
       handleQuizTags(active, tags, aiDiv);
       saveChats(chats);
       bumpProblemsCount();
@@ -4304,7 +4385,7 @@ async function sendMessage(text, opts = {}) {
   } catch (err) {
     clearTimeout(slowNoteTimer);
     aiDiv.textContent = 'Something went wrong reaching ThinkStep. Is the server running?';
-    reportError('network', `Couldn't reach the server: ${String((err && err.message) || err).slice(0, 120)}`);
+    sendErrorReport('network', `Couldn't reach the server: ${String((err && err.message) || err).slice(0, 120)}`);
     checkConnection();
   } finally {
     if (photoWrap) photoWrap.classList.remove('scanning');
