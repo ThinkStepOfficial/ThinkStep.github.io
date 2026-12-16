@@ -396,6 +396,9 @@
     display: block;
     color: var(--text);
   }
+  /* the buttons keep their full height now that the box can grow */
+  #form > button { min-height: 50px; }
+  #prompt { min-height: 50px; }
   #prompt {
     flex: 1;
     min-width: 0;
@@ -1106,6 +1109,7 @@
     #form { flex-wrap: wrap; row-gap: 6px; }
     #prompt { flex: 1 1 100% !important; width: 100%; }
     #send { margin-left: auto; }
+    #form > button { min-height: 44px; }
     .msg.user { margin-right: 34px; }
     .msg-avatar { right: -34px; width: 28px; height: 28px; font-size: 16px; }
 
