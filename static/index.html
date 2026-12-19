@@ -396,6 +396,15 @@
     display: block;
     color: var(--text);
   }
+  /* When the chat area is narrow (phones, small windows, tablets with both
+     side panels), the typing box gets its own full-width row with the
+     buttons underneath, so it's never squished. */
+  footer { container-type: inline-size; }
+  @container (max-width: 560px) {
+    #form { flex-wrap: wrap; row-gap: 6px; }
+    #prompt { flex: 1 1 100% !important; width: 100%; }
+    #send { margin-left: auto; }
+  }
   /* the buttons keep their full height now that the box can grow */
   #form > button { min-height: 50px; }
   #prompt { min-height: 50px; }
@@ -405,7 +414,7 @@
     padding: 13px 16px;
     border-radius: 12px;
     border: 1px solid var(--border);
-    font-size: 17px;
+    font-size: calc(17px * var(--text-scale, 1));
     outline: none;
     background: var(--bg);
     transition: border-color .15s var(--ease), background .15s var(--ease), box-shadow .15s var(--ease);
@@ -433,7 +442,7 @@
     color: var(--muted);
     animation: msgIn .25s var(--ease);
   }
-  .empty-state h2 { color: var(--primary-dark); margin-bottom: 6px; font-size: 24.5px; }
+  .empty-state h2 { color: var(--primary-dark); margin-bottom: 6px; font-size: calc(24.5px * var(--text-scale, 1)); }
   .holiday-note {
     display: inline-block; background: var(--primary-light); color: var(--primary-dark);
     border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px;
@@ -445,7 +454,7 @@
   .starter-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
   .starter-chip {
     background: white; color: var(--primary-dark); border: 1px solid var(--border);
-    border-radius: 999px; padding: 9px 15px; font-size: 15px; font-weight: 600;
+    border-radius: 999px; padding: 9px 15px; font-size: calc(15px * var(--text-scale, 1)); font-weight: 600;
     box-shadow: var(--shadow-sm);
   }
   .starter-chip:hover { background: var(--primary-light); border-color: var(--primary); }
@@ -656,11 +665,44 @@
   .feedback-card { background: linear-gradient(160deg, var(--primary-light), var(--card)); }
   /* Quick feedback ask that pops into the chat now and then */
   #uiDialog #uiText { white-space: pre-line; text-align: left; }
-  .size-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-  .size-row .a-small { font-size: 13px; font-weight: 700; color: var(--muted); }
-  .size-row .a-big { font-size: 20px; font-weight: 700; color: var(--muted); }
-  #textSize { flex: 1; accent-color: var(--primary); min-height: 0; height: 28px; cursor: pointer; }
-  .size-preview { font-size: calc(16px * var(--text-scale, 1)); color: var(--text); margin-top: 6px; }
+  .empty-state p { font-size: calc(16px * var(--text-scale, 1)); }
+  .fb-ask h4, .holiday-note { font-size: calc(16px * var(--text-scale, 1)); }
+  /* Text size slider, styled like Apple's (iOS / macOS) sliders: a thin
+     rounded track, blue on the left of the knob, and a big white knob. */
+  .size-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px;
+               font-size: 14px; font-weight: 700; color: var(--text); }
+  .size-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; width: 100%; }
+  .size-row .a-small { font-size: 13px; font-weight: 600; color: var(--muted); width: 14px; text-align: center; }
+  .size-row .a-big { font-size: 22px; font-weight: 600; color: var(--muted); width: 18px; text-align: center; }
+  #textSize {
+    -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0; padding: 0;
+    background: transparent; cursor: pointer; border: 0; box-shadow: none; outline: none; touch-action: pan-y;
+    --fill: 28.6%;
+  }
+  #textSize::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 999px;
+    background: linear-gradient(to right, #0a84ff 0, #0a84ff var(--fill), rgba(120,120,128,.24) var(--fill));
+  }
+  #textSize::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%;
+    background: #fff; border: 0;
+    box-shadow: 0 0.5px 4px rgba(0,0,0,.12), 0 6px 13px rgba(0,0,0,.12), 0 0 0 0.5px rgba(0,0,0,.04);
+    transition: transform .15s ease;
+  }
+  #textSize:active::-webkit-slider-thumb { transform: scale(1.08); }
+  #textSize::-moz-range-track { height: 4px; border-radius: 999px; background: rgba(120,120,128,.24); }
+  #textSize::-moz-range-progress { height: 4px; border-radius: 999px; background: #0a84ff; }
+  #textSize::-moz-range-thumb {
+    width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0;
+    box-shadow: 0 0.5px 4px rgba(0,0,0,.12), 0 6px 13px rgba(0,0,0,.12);
+  }
+  #textSize:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(10,132,255,.35), 0 6px 13px rgba(0,0,0,.12); }
+  :root[data-theme="dark"] #textSize::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, #0a84ff 0, #0a84ff var(--fill), rgba(120,120,128,.36) var(--fill));
+  }
+  :root[data-theme="dark"] #textSize::-moz-range-track { background: rgba(120,120,128,.36); }
+  .size-pct { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .size-preview { font-size: calc(16px * var(--text-scale, 1)); color: var(--text); margin-top: 8px; line-height: 1.4; }
   .fb-ask { align-self: center; width: min(440px, 94%); margin: 6px auto 10px; background: var(--card);
             border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-md);
             padding: 14px 16px; text-align: center; position: relative; animation: msgIn .3s var(--ease); }
@@ -1079,8 +1121,8 @@
 
     main { padding: 14px; gap: 10px; -webkit-overflow-scrolling: touch; }
     .msg { max-width: 90%; font-size: calc(17px * var(--text-scale, 1)); padding: 11px 14px; }
-    .empty-state h2 { font-size: 21.5px; }
-    .empty-state p { font-size: 15.5px; }
+    .empty-state h2 { font-size: calc(21.5px * var(--text-scale, 1)); }
+    .empty-state p { font-size: calc(15.5px * var(--text-scale, 1)); }
 
     footer {
       padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
@@ -1088,7 +1130,7 @@
       bottom: 0;
     }
     #form { gap: 6px; }
-    #prompt { font-size: 17px; padding: 12px 13px; min-height: 46px; min-width: 0; } /* 16px+ avoids iOS zoom */
+    #prompt { font-size: calc(17px * var(--text-scale, 1)); padding: 12px 13px; min-height: 46px; min-width: 0; } /* 16px+ avoids iOS zoom */
     button { padding: 0 16px; min-height: 46px; }
     #send { min-width: 58px; padding: 0 12px; }
     #micBtn, #photoBtn, #talkBtn { padding: 0; min-width: 40px; width: 40px; min-height: 44px; font-size: 17px; }
@@ -1102,7 +1144,7 @@
     #exportBtn, #feedbackLink { min-height: 30px; padding: 3px 10px; font-size: 12.5px; }
     footer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
     #form { gap: 5px; }
-    #prompt { font-size: 16px; padding: 10px 11px; min-height: 44px; }
+    #prompt { font-size: max(16px, calc(16px * var(--text-scale, 1))); padding: 10px 11px; min-height: 44px; }
     #send { min-width: 52px; min-height: 44px; padding: 0 10px; }
     /* Phones: the typing box gets its own full-width row (so long questions
        wrap and stay readable), with the buttons in a row underneath. */
@@ -1507,7 +1549,7 @@
         <option value="dyslexic">Easy-read font (dyslexia-friendly)</option>
       </select>
       <div class="voice-note">The easy-read font has heavier bottoms on letters, so b, d, p and q are easier to tell apart.</div>
-      <label for="textSize" class="voice-note" style="display:block;margin-top:12px;font-weight:700;color:var(--text);">Text size</label>
+      <div class="size-head"><label for="textSize">Text size</label><span class="size-pct" id="textSizePct">100%</span></div>
       <div class="size-row">
         <span class="a-small" aria-hidden="true">A</span>
         <input type="range" id="textSize" min="0.8" max="1.5" step="0.05" value="1" aria-label="Text size">
@@ -2553,7 +2595,12 @@ function applyTextScale(v) {
   const n = Math.min(1.5, Math.max(0.8, parseFloat(v) || 1));
   document.documentElement.style.setProperty('--text-scale', n);
   textSize.value = n;
-  textSize.setAttribute('aria-valuetext', Math.round(n * 100) + '%');
+  const pct = Math.round(n * 100) + '%';
+  textSize.setAttribute('aria-valuetext', pct);
+  document.getElementById('textSizePct').textContent = pct;
+  // blue part of the track, up to the knob (like Apple's sliders)
+  textSize.style.setProperty('--fill', ((n - 0.8) / 0.7 * 100) + '%');
+  if (typeof fitPrompt === 'function') fitPrompt();
   return n;
 }
 applyTextScale(lsGet('thinkstep_text_scale', '1'));
@@ -3658,7 +3705,11 @@ document.getElementById('exportBtn').addEventListener('click', () => {
    turn it back on. */
 const micBtn = document.getElementById('micBtn');
 // Shorter hint where the typing box is narrow, so it never gets cut off.
-if (window.matchMedia && matchMedia('(max-width: 1000px)').matches) promptEl.placeholder = 'Ask a question…';
+function pickPlaceholder() {   // shorter hint where the typing box is narrow
+  const f = document.querySelector('footer');
+  return (f && f.clientWidth && f.clientWidth < 700) ? 'Ask a question…' : 'What are you working on?';
+}
+promptEl.placeholder = pickPlaceholder();
 const originalPlaceholder = promptEl.placeholder;
 const secureOK = window.isSecureContext ||
   location.hostname === 'localhost' || location.hostname === '127.0.0.1';
